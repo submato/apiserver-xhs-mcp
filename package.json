@@ -1,12 +1,13 @@
 {
   "name": "apiserver-xhs-mcp",
   "version": "0.2.1",
-  "description": "Remote MCP server for paid Xiaohongshu V2 data APIs, including note search, details, comments, users, and user posts.",
+  "description": "无需小红书账号或 Cookie 的 XHS V2 数据 MCP 服务，为 AI Agent 提供笔记搜索、详情、评论和用户数据工具。",
   "type": "module",
   "main": "dist/server.js",
   "files": [
     "dist",
     "README.md",
+    "llms.txt",
     "LICENSE"
   ],
   "scripts": {
@@ -23,14 +24,23 @@
     "mcp",
     "model-context-protocol",
     "xiaohongshu",
+    "xiaohongshu-api",
+    "xiaohongshu-mcp",
+    "xiaohongshu-data",
     "xhs",
+    "xhs-api",
     "xhs-v2",
     "rednote",
     "rednote-api",
+    "rednote-mcp",
     "social-media-api",
+    "social-listening",
+    "content-research",
     "ai-agent",
     "cursor",
-    "claude"
+    "claude",
+    "typescript",
+    "nodejs"
   ],
   "license": "MIT",
   "repository": {
@@ -40,7 +50,7 @@
   "bugs": {
     "url": "https://github.com/submato/apiserver-xhs-mcp/issues"
   },
-  "homepage": "https://github.com/submato/apiserver-xhs-mcp#readme",
+  "homepage": "https://dataflow.apifox.cn/",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "dotenv": "^17.2.3",
