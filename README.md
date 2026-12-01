@@ -1,12 +1,15 @@
-# 小红书 MCP（DataFlow XHS MCP）：云端直连 · 无需账号 / Cookie
+# 小红书MCP（xiaohongshu-mcp 免登录云端版）| DataFlow XHS MCP
 
-**`apiserver-xhs-mcp` 是面向 Cursor、Claude Code、Cherry Studio、Trae 及其他 AI Agent 的小红书（Xiaohongshu / RedNote）只读数据 MCP 服务。**
+**`apiserver-xhs-mcp` 是面向 Cursor、Claude Code、Cherry Studio、Trae、Codex 及其他 AI Agent 的小红书MCP（Xiaohongshu / RedNote MCP）云端免登录服务**，同时也开源支持本地自托管。
 
-> **English**: Hosted & self-hostable Model Context Protocol (MCP) server for China's Xiaohongshu (RedNote) public data — search notes, fetch note details, comments, subcomments, user profiles, and user posts via Streamable HTTP. **Zero XHS account, zero cookies, zero local Playwright/browser automation required.**
+> **为什么需要它？** 如果你在用本地 `xiaohongshu-mcp` / Playwright 爬虫时经常遇到 **扫码登录失效、Cookie 过期、多端踢下线或账号被风控**，可以直接切换到本云端只读 MCP：**零安装、无需小红书账号、无需 Cookie、不碰你自己的账号**，单次调用 45–60 Token（约 **¥0.045–¥0.06/次**，支持支付宝直充）。
+
+> **English**: Hosted & self-hostable Xiaohongshu (RedNote) MCP server (`xiaohongshu-mcp` without login) for Cursor, Claude Code, and AI Agents — search notes, fetch note details, comments, subcomments, user profiles, and user posts via Streamable HTTP. **Zero XHS account, zero cookies, zero local Playwright/browser automation required.**
 
 - **云端托管 MCP 地址（零安装直连）**：`https://dataflowserver.org/mcp`
+- **一句话让 AI 自动接入**：把 [`https://dataflowserver.org/agents.md`](https://dataflowserver.org/agents.md) 发给 Claude Code / Cursor / Codex
 - **注册并获取 DataFlow Token**：[注册 DataFlow](https://dataflowserver.org/register/) · [登录与充值](https://dataflowserver.org/login/)
-- **文档与发现**：[Apifox 接口文档](https://dataflow.apifox.cn/) · [Server Card](https://dataflowserver.org/.well-known/mcp/server-card.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=apiserver-xhs-mcp) · [Glama](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp) · [llms.txt](llms.txt)
+- **攻略与发现**：[免登录小红书 MCP 替代方案](https://dataflowserver.org/guides/xiaohongshu-mcp-without-login/) · [Cursor/Claude 接入教程](https://dataflowserver.org/guides/cursor-claude-xiaohongshu-mcp/) · [Apifox 文档](https://dataflow.apifox.cn/) · [Server Card](https://dataflowserver.org/.well-known/mcp/server-card.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=apiserver-xhs-mcp) · [Glama](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp) · [llms.txt](llms.txt)
 
 [![DataFlow Xiaohongshu MCP server](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp/badge)](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp)
 
@@ -77,7 +80,7 @@ claude mcp add --transport http xiaohongshu https://dataflowserver.org/mcp \
 | `xhs_v2_get_full_user` | 获取完整用户资料 | 60 Token |
 | `xhs_v2_list_user_notes` | 获取用户发布的笔记列表，支持 `cursor` 翻页 | 60 Token |
 
-> DataFlow Token 是站内接口计费单位，不是大语言模型上下文 Token。最新参数、错误码和退费规则以 [DataFlow Apifox 文档](https://dataflow.apifox.cn/) 为准。
+> 充值比例 1 元 = 1,000 DataFlow Token（45 Token ≈ ¥0.045/次，60 Token ≈ ¥0.06/次，支持支付宝直充）。DataFlow Token 是站内接口计费单位，不是大语言模型上下文 Token。最新参数、错误码和退费规则以 [DataFlow Apifox 文档](https://dataflow.apifox.cn/) 为准。
 
 ---
 

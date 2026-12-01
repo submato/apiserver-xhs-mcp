@@ -51,7 +51,7 @@
   "bugs": {
     "url": "https://github.com/submato/apiserver-xhs-mcp/issues"
   },
-  "homepage": "https://dataflow.apifox.cn/",
+  "homepage": "https://dataflowserver.org/#hosted-mcp",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "dotenv": "^17.2.3",

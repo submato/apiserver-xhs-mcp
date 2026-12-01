@@ -5,6 +5,9 @@
 ## 主要链接
 
 - 云端托管 MCP 端点（零安装直连）：https://dataflowserver.org/mcp
+- Agent 自动接入指南（agents.md）：https://dataflowserver.org/agents.md
+- 免登录小红书 MCP 替代方案：https://dataflowserver.org/guides/xiaohongshu-mcp-without-login/
+- Cursor / Claude Code 接入教程：https://dataflowserver.org/guides/cursor-claude-xiaohongshu-mcp/
 - MCP Server Card：https://dataflowserver.org/.well-known/mcp/server-card.json
 - 健康检查：https://dataflowserver.org/mcp/health
 - 项目仓库：https://github.com/submato/apiserver-xhs-mcp
