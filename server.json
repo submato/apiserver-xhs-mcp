@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.submato/apiserver-xhs-mcp",
+  "title": "DataFlow Xiaohongshu (RedNote) MCP",
+  "description": "Hosted read-only Xiaohongshu (RedNote) data MCP. No XHS account or cookies required.",
+  "websiteUrl": "https://dataflowserver.org/",
+  "repository": {
+    "url": "https://github.com/submato/apiserver-xhs-mcp",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://dataflowserver.org/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "DataFlow API token formatted as 'Bearer YOUR_DATAFLOW_TOKEN'. Register at https://dataflowserver.org/register/ and obtain your token at https://dataflowserver.org/login/.",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

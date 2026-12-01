@@ -1,0 +1,185 @@
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { extractClientToken } from "../src/client.js";
+import { createApp } from "../src/server.js";
+
+async function startTestServer(fetchImpl?: typeof fetch) {
+  const app = createApp({
+    apiServerBaseUrl: "https://api.example.com",
+    publicMcpUrl: "https://dataflowserver.org/mcp",
+    host: "0.0.0.0",
+    requestTimeoutMs: 5_000,
+    maxResponseChars: 100_000,
+    ...(fetchImpl ? { fetchImpl } : {}),
+  });
+
+  const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+    const s = app.listen(0, "127.0.0.1", () => resolve(s));
+  });
+  const port = (server.address() as AddressInfo).port;
+  return {
+    server,
+    baseUrl: `http://127.0.0.1:${port}`,
+  };
+}
+
+async function parseMcpResponse(response: Response): Promise<any> {
+  const contentType = response.headers.get("content-type") ?? "";
+  const text = await response.text();
+  if (contentType.includes("text/event-stream")) {
+    const dataLine = text
+      .split("\n")
+      .find((line) => line.startsWith("data: "));
+    if (!dataLine) {
+      throw new Error(`No data line in SSE response: ${text}`);
+    }
+    return JSON.parse(dataLine.slice(6));
+  }
+  return JSON.parse(text);
+}
+
+describe("extractClientToken", () => {
+  it("supports Authorization Bearer, Authorization Token, and X-API-Key", () => {
+    expect(extractClientToken({ authorization: "Bearer tk-1" })).toBe("tk-1");
+    expect(extractClientToken({ authorization: "Token tk-2" })).toBe("tk-2");
+    expect(extractClientToken({ "x-api-key": "tk-3" })).toBe("tk-3");
+    expect(extractClientToken({})).toBeNull();
+  });
+});
+
+describe("hosted remote MCP HTTP server", () => {
+  const servers: Array<{ close: (cb?: () => void) => void }> = [];
+
+  afterEach(async () => {
+    while (servers.length > 0) {
+      const s = servers.pop();
+      await new Promise<void>((resolve) => s?.close(() => resolve()));
+    }
+  });
+
+  it("answers unauthenticated initialize and tools/list for MCP registries and clients", async () => {
+    const { server, baseUrl } = await startTestServer();
+    servers.push(server);
+
+    const initResp = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-03-26",
+          capabilities: {},
+          clientInfo: { name: "test-client", version: "1.0.0" },
+        },
+      }),
+    });
+
+    expect(initResp.status).toBe(200);
+    const initJson = await parseMcpResponse(initResp);
+    expect(initJson.result.serverInfo.name).toBe("apiserver-xhs-mcp");
+
+    const listResp = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/list",
+        params: {},
+      }),
+    });
+
+    expect(listResp.status).toBe(200);
+    const listJson = await parseMcpResponse(listResp);
+    expect(listJson.result.tools).toHaveLength(8);
+  });
+
+  it("requires a DataFlow token on tools/call and supports X-API-Key", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ code: 0, data: { title: "ok" } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const { server, baseUrl } = await startTestServer(fetchMock as typeof fetch);
+    servers.push(server);
+
+    const unauthCall = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: {
+          name: "xhs_v2_get_note",
+          arguments: { noteId: "abc123" },
+        },
+      }),
+    });
+
+    expect(unauthCall.status).toBe(200);
+    const unauthJson = await parseMcpResponse(unauthCall);
+    expect(unauthJson.result.isError).toBe(true);
+    expect(unauthJson.result.content[0].text).toContain("https://dataflowserver.org/register/");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const authCall = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "X-API-Key": "my-secret-token",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: {
+          name: "xhs_v2_get_note",
+          arguments: { noteId: "abc123" },
+        },
+      }),
+    });
+
+    expect(authCall.status).toBe(200);
+    const authJson = await parseMcpResponse(authCall);
+    expect(authJson.result.isError).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init?.headers).toMatchObject({ Authorization: "Token my-secret-token" });
+  });
+
+  it("exposes health, server-card, and CORS preflight", async () => {
+    const { server, baseUrl } = await startTestServer();
+    servers.push(server);
+
+    const optResp = await fetch(`${baseUrl}/mcp`, { method: "OPTIONS" });
+    expect(optResp.status).toBe(204);
+    expect(optResp.headers.get("access-control-allow-origin")).toBe("*");
+
+    const healthResp = await fetch(`${baseUrl}/mcp/health`);
+    expect(healthResp.status).toBe(200);
+    const healthJson = await healthResp.json();
+    expect(healthJson.status).toBe("ok");
+
+    const cardResp = await fetch(`${baseUrl}/.well-known/mcp/server-card.json`);
+    expect(cardResp.status).toBe(200);
+    const cardJson = await cardResp.json();
+    expect(cardJson.transport.endpoint).toBe("https://dataflowserver.org/mcp");
+    expect(cardJson.tools).toHaveLength(8);
+  });
+});

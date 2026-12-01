@@ -14,10 +14,7 @@ function positiveInteger(name: string, fallback: number): number {
 }
 
 function upstreamUrl(): string {
-  const value = process.env.APISERVER_BASE_URL;
-  if (!value) {
-    throw new Error("APISERVER_BASE_URL is required");
-  }
+  const value = process.env.APISERVER_BASE_URL || "https://dataflowserver.org";
 
   const url = new URL(value);
   if (!["http:", "https:"].includes(url.protocol)) {
@@ -35,10 +32,26 @@ function upstreamUrl(): string {
   return url.toString();
 }
 
+function parseAllowedHosts(): string[] | undefined {
+  const raw = process.env.ALLOWED_HOSTS?.trim();
+  if (!raw) {
+    return undefined;
+  }
+  const hosts = raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return hosts.length > 0 ? hosts : undefined;
+}
+
+export const SERVER_VERSION = "0.3.0";
+
 export const config = {
   apiServerBaseUrl: upstreamUrl(),
+  publicMcpUrl: process.env.PUBLIC_MCP_URL || "https://dataflowserver.org/mcp",
   host: process.env.HOST || "0.0.0.0",
   port: positiveInteger("PORT", 3000),
+  allowedHosts: parseAllowedHosts(),
   requestTimeoutMs: positiveInteger("REQUEST_TIMEOUT_MS", 30_000),
   maxResponseChars: positiveInteger("MAX_RESPONSE_CHARS", 200_000),
 } as const;

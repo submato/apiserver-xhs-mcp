@@ -1,13 +1,14 @@
 {
   "name": "apiserver-xhs-mcp",
-  "version": "0.2.1",
-  "description": "无需小红书账号或 Cookie 的 XHS V2 数据 MCP 服务，为 AI Agent 提供笔记搜索、详情、评论和用户数据工具。",
+  "version": "0.3.0",
+  "description": "Hosted & self-hostable Xiaohongshu (RedNote) read-only data MCP server. No XHS account, cookie, or local browser automation required.",
   "type": "module",
   "main": "dist/server.js",
   "files": [
     "dist",
     "README.md",
     "llms.txt",
+    "server.json",
     "LICENSE"
   ],
   "scripts": {

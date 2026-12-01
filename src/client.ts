@@ -2,7 +2,7 @@ export type QueryValue = string | number | boolean | undefined;
 
 export interface ApiClientOptions {
   baseUrl: string;
-  token: string;
+  token: string | null;
   timeoutMs: number;
   maxResponseChars: number;
   fetchImpl?: typeof fetch;
@@ -28,12 +28,38 @@ export function normalizeClientToken(authorization: string | undefined): string 
   return token || null;
 }
 
+function firstHeaderValue(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  return value;
+}
+
+export function extractClientToken(
+  headers: Record<string, string | string[] | undefined>,
+): string | null {
+  const fromAuth = normalizeClientToken(firstHeaderValue(headers.authorization));
+  if (fromAuth) {
+    return fromAuth;
+  }
+
+  const apiKey = firstHeaderValue(headers["x-api-key"])?.trim();
+  return apiKey || null;
+}
+
 export function createApiClient(options: ApiClientOptions) {
   const baseUrl = new URL(options.baseUrl);
   const fetchImpl = options.fetchImpl ?? fetch;
 
   return {
     async get(path: string, query: Record<string, QueryValue>): Promise<unknown> {
+      if (!options.token) {
+        throw new ApiServerError(
+          "Missing DataFlow API token. Register at https://dataflowserver.org/register/, obtain your token at https://dataflowserver.org/login/, and pass it via header `Authorization: Bearer YOUR_DATAFLOW_TOKEN` or `X-API-Key: YOUR_DATAFLOW_TOKEN`.",
+          401,
+        );
+      }
+
       const url = new URL(path, baseUrl);
 
       for (const [key, value] of Object.entries(query)) {
