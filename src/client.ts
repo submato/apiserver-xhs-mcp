@@ -3,6 +3,7 @@ export type QueryValue = string | number | boolean | undefined;
 export interface ApiClientOptions {
   baseUrl: string;
   token: string | null;
+  source?: string;
   timeoutMs: number;
   maxResponseChars: number;
   fetchImpl?: typeof fetch;
@@ -54,8 +55,10 @@ export function createApiClient(options: ApiClientOptions) {
   return {
     async get(path: string, query: Record<string, QueryValue>): Promise<unknown> {
       if (!options.token) {
+        const sourceTag = options.source || "direct";
+        const registerUrl = `https://dataflowserver.org/register/?utm_source=mcp_401&utm_medium=mcp&utm_campaign=xhs_mcp&utm_content=${encodeURIComponent(sourceTag)}`;
         throw new ApiServerError(
-          "Missing DataFlow API token. Register at https://dataflowserver.org/register/, obtain your token at https://dataflowserver.org/login/, and pass it via header `Authorization: Bearer YOUR_DATAFLOW_TOKEN` or `X-API-Key: YOUR_DATAFLOW_TOKEN`.",
+          `Missing DataFlow API token. Register at ${registerUrl}, obtain your token at https://dataflowserver.org/login/, and pass it via header \`Authorization: Bearer YOUR_DATAFLOW_TOKEN\` or \`X-API-Key: YOUR_DATAFLOW_TOKEN\`.`,
           401,
         );
       }
@@ -75,6 +78,8 @@ export function createApiClient(options: ApiClientOptions) {
           headers: {
             Accept: "application/json",
             Authorization: `Token ${options.token}`,
+            "X-DataFlow-Client": "mcp",
+            ...(options.source ? { "X-DataFlow-Source": options.source } : {}),
           },
           signal: AbortSignal.timeout(options.timeoutMs),
         });

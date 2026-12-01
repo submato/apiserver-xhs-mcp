@@ -8,7 +8,7 @@
 
 - **云端托管 MCP 地址（零安装直连）**：`https://dataflowserver.org/mcp`
 - **一句话让 AI 自动接入**：把 [`https://dataflowserver.org/agents.md`](https://dataflowserver.org/agents.md) 发给 Claude Code / Cursor / Codex
-- **注册并获取 DataFlow Token**：[注册 DataFlow](https://dataflowserver.org/register/) · [登录与充值](https://dataflowserver.org/login/)
+- **注册并获取 DataFlow Token**：[注册 DataFlow](https://dataflowserver.org/register/?utm_source=github&utm_medium=mcp_repo&utm_campaign=xhs_mcp&utm_content=apiserver_xhs_mcp_readme) · [登录与充值](https://dataflowserver.org/login/)
 - **攻略与发现**：[免登录小红书 MCP 替代方案](https://dataflowserver.org/guides/xiaohongshu-mcp-without-login/) · [Cursor/Claude 接入教程](https://dataflowserver.org/guides/cursor-claude-xiaohongshu-mcp/) · [Apifox 文档](https://dataflow.apifox.cn/) · [Server Card](https://dataflowserver.org/.well-known/mcp/server-card.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=apiserver-xhs-mcp) · [Glama](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp) · [llms.txt](llms.txt)
 
 [![DataFlow Xiaohongshu MCP server](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp/badge)](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp)

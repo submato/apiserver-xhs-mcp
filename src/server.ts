@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -47,8 +48,8 @@ function buildServerCard(publicMcpUrl: string) {
           name: "X-API-Key",
         },
       ],
-      tokenUrl: "https://dataflowserver.org/login/",
-      registerUrl: "https://dataflowserver.org/register/",
+      tokenUrl: "https://dataflowserver.org/login/?utm_source=mcp_server_card&utm_medium=mcp&utm_campaign=xhs_mcp",
+      registerUrl: "https://dataflowserver.org/register/?utm_source=mcp_server_card&utm_medium=mcp&utm_campaign=xhs_mcp",
     },
     documentationUrl: "https://dataflow.apifox.cn/",
     repositoryUrl: "https://github.com/submato/apiserver-xhs-mcp",
@@ -65,12 +66,118 @@ function buildServerCard(publicMcpUrl: string) {
   };
 }
 
+const SOURCE_HOST_MAP: Array<[string, string]> = [
+  ["modelscope.cn", "modelscope"],
+  ["glama.ai", "glama"],
+  ["github.com", "github"],
+  ["mcp.so", "mcp_so"],
+  ["mcpservers.org", "mcpservers_org"],
+  ["pulsemcp.com", "pulsemcp"],
+  ["modelcontextprotocol.io", "mcp_registry"],
+  ["dataflowserver.org", "landing"],
+];
+
+function sanitizeSource(raw: unknown): string {
+  if (typeof raw !== "string") {
+    return "";
+  }
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 64);
+}
+
+export function extractRequestSource(request: Request): string {
+  const fromQuery =
+    sanitizeSource(request.query.src) ||
+    sanitizeSource(request.query.utm_source) ||
+    sanitizeSource(request.query.source);
+  if (fromQuery) {
+    return fromQuery;
+  }
+
+  const fromHeader = sanitizeSource(request.headers["x-dataflow-source"]);
+  if (fromHeader) {
+    return fromHeader;
+  }
+
+  const rawRef =
+    (typeof request.headers.referer === "string" && request.headers.referer) ||
+    (typeof request.headers.origin === "string" && request.headers.origin) ||
+    "";
+  if (rawRef) {
+    try {
+      const host = new URL(rawRef).hostname.toLowerCase();
+      for (const [pattern, channel] of SOURCE_HOST_MAP) {
+        if (host === pattern || host.endsWith(`.${pattern}`)) {
+          return channel;
+        }
+      }
+      if (host) {
+        return `ref_${sanitizeSource(host)}`.slice(0, 64);
+      }
+    } catch {
+      // Ignore malformed referer/origin headers
+    }
+  }
+
+  return "direct";
+}
+
+function hashTokenId(token: string | null): string | null {
+  if (!token) {
+    return null;
+  }
+  return createHash("sha256").update(token).digest("hex").slice(0, 12);
+}
+
+function parseRpcLogMeta(body: unknown): {
+  rpcMethod: string | null;
+  tool: string | null;
+  clientName: string | null;
+  clientVersion: string | null;
+} {
+  if (!body || typeof body !== "object") {
+    return { rpcMethod: null, tool: null, clientName: null, clientVersion: null };
+  }
+  const msg = Array.isArray(body) ? body[0] : body;
+  if (!msg || typeof msg !== "object") {
+    return { rpcMethod: null, tool: null, clientName: null, clientVersion: null };
+  }
+  const record = msg as Record<string, unknown>;
+  const rpcMethod = typeof record.method === "string" ? record.method : null;
+  const params =
+    record.params && typeof record.params === "object"
+      ? (record.params as Record<string, unknown>)
+      : null;
+  const tool =
+    rpcMethod === "tools/call" && params && typeof params.name === "string"
+      ? params.name
+      : null;
+  const clientInfo =
+    rpcMethod === "initialize" &&
+    params?.clientInfo &&
+    typeof params.clientInfo === "object"
+      ? (params.clientInfo as Record<string, unknown>)
+      : null;
+  const clientName =
+    clientInfo && typeof clientInfo.name === "string" ? clientInfo.name : null;
+  const clientVersion =
+    clientInfo && typeof clientInfo.version === "string"
+      ? clientInfo.version
+      : null;
+
+  return { rpcMethod, tool, clientName, clientVersion };
+}
+
 function corsMiddleware(request: Request, response: Response, next: NextFunction): void {
   response.setHeader("Access-Control-Allow-Origin", "*");
   response.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
   response.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type, Accept, Authorization, X-API-Key, Mcp-Session-Id, MCP-Protocol-Version",
+    "Content-Type, Accept, Authorization, X-API-Key, X-DataFlow-Source, Mcp-Session-Id, MCP-Protocol-Version",
   );
   response.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id");
 
@@ -133,11 +240,33 @@ export function createApp(options: AppOptions = {}): Express {
   });
 
   app.post("/mcp", async (request: Request, response: Response) => {
+    const startedAt = Date.now();
     const token = extractClientToken(request.headers);
+    const source = extractRequestSource(request);
+    const rpcMeta = parseRpcLogMeta(request.body);
+
+    response.on("finish", () => {
+      const entry = {
+        event: "mcp_request",
+        ts: new Date().toISOString(),
+        source,
+        rpcMethod: rpcMeta.rpcMethod,
+        tool: rpcMeta.tool,
+        clientName: rpcMeta.clientName,
+        clientVersion: rpcMeta.clientVersion,
+        hasToken: Boolean(token),
+        tokenId: hashTokenId(token),
+        status: response.statusCode,
+        durationMs: Date.now() - startedAt,
+        ip: request.ip || null,
+      };
+      console.log(JSON.stringify(entry));
+    });
 
     const api = createApiClient({
       baseUrl: apiServerBaseUrl,
       token,
+      source,
       timeoutMs: requestTimeoutMs,
       maxResponseChars,
       ...(fetchImpl ? { fetchImpl } : {}),

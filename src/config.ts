@@ -44,7 +44,7 @@ function parseAllowedHosts(): string[] | undefined {
   return hosts.length > 0 ? hosts : undefined;
 }
 
-export const SERVER_VERSION = "0.3.0";
+export const SERVER_VERSION = "0.3.1";
 
 export const config = {
   apiServerBaseUrl: upstreamUrl(),

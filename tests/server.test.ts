@@ -114,7 +114,7 @@ describe("hosted remote MCP HTTP server", () => {
     const { server, baseUrl } = await startTestServer(fetchMock as typeof fetch);
     servers.push(server);
 
-    const unauthCall = await fetch(`${baseUrl}/mcp`, {
+    const unauthCall = await fetch(`${baseUrl}/mcp?src=modelscope`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -134,10 +134,12 @@ describe("hosted remote MCP HTTP server", () => {
     expect(unauthCall.status).toBe(200);
     const unauthJson = await parseMcpResponse(unauthCall);
     expect(unauthJson.result.isError).toBe(true);
-    expect(unauthJson.result.content[0].text).toContain("https://dataflowserver.org/register/");
+    expect(unauthJson.result.content[0].text).toContain(
+      "https://dataflowserver.org/register/?utm_source=mcp_401&utm_medium=mcp&utm_campaign=xhs_mcp&utm_content=modelscope",
+    );
     expect(fetchMock).not.toHaveBeenCalled();
 
-    const authCall = await fetch(`${baseUrl}/mcp`, {
+    const authCall = await fetch(`${baseUrl}/mcp?src=modelscope`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -160,7 +162,11 @@ describe("hosted remote MCP HTTP server", () => {
     expect(authJson.result.isError).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0]!;
-    expect(init?.headers).toMatchObject({ Authorization: "Token my-secret-token" });
+    expect(init?.headers).toMatchObject({
+      Authorization: "Token my-secret-token",
+      "X-DataFlow-Client": "mcp",
+      "X-DataFlow-Source": "modelscope",
+    });
   });
 
   it("exposes health, server-card, and CORS preflight", async () => {
