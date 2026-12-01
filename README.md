@@ -6,7 +6,9 @@
 
 - **云端托管 MCP 地址（零安装直连）**：`https://dataflowserver.org/mcp`
 - **注册并获取 DataFlow Token**：[注册 DataFlow](https://dataflowserver.org/register/) · [登录与充值](https://dataflowserver.org/login/)
-- **文档与发现**：[Apifox 接口文档](https://dataflow.apifox.cn/) · [Server Card](https://dataflowserver.org/.well-known/mcp/server-card.json) · [llms.txt](llms.txt)
+- **文档与发现**：[Apifox 接口文档](https://dataflow.apifox.cn/) · [Server Card](https://dataflowserver.org/.well-known/mcp/server-card.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=apiserver-xhs-mcp) · [Glama](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp) · [llms.txt](llms.txt)
+
+[![DataFlow Xiaohongshu MCP server](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp/badge)](https://glama.ai/mcp/servers/submato/apiserver-xhs-mcp)
 
 > DataFlow 是独立第三方数据接口服务，与小红书没有隶属、赞助或官方合作关系。本项目仅提供只读数据查询，不用于发布内容、登录账号或绕过平台权限。使用者应遵守适用法律、平台规则和数据保护要求。
 
