@@ -2,7 +2,7 @@
 
 **`apiserver-xhs-mcp` 是面向 Cursor、Claude Code、Cherry Studio、Trae、Codex 及其他 AI Agent 的小红书MCP（Xiaohongshu / RedNote MCP）云端免登录服务**，同时也开源支持本地自托管。
 
-> **为什么需要它？** 如果你在用本地 `xiaohongshu-mcp` / Playwright 爬虫时经常遇到 **扫码登录失效、Cookie 过期、多端踢下线或账号被风控**，可以直接切换到本云端只读 MCP：**零安装、无需小红书账号、无需 Cookie、不碰你自己的账号**，单次调用 45–60 Token（约 **¥0.045–¥0.06/次**，支持支付宝直充）。
+> **为什么需要它？** 如果你在用本地 `xiaohongshu-mcp` / Playwright 爬虫时经常遇到 **扫码登录失效、Cookie 过期、多端踢下线或账号被风控**，可以直接切换到本云端只读 MCP：**零安装、无需小红书账号、无需 Cookie、不碰你自己的账号**，单次调用 45 Token（约 **¥0.045/次**，支持支付宝直充）。
 
 > **English**: Hosted & self-hostable Xiaohongshu (RedNote) MCP server (`xiaohongshu-mcp` without login) for Cursor, Claude Code, and AI Agents — search notes, fetch note details, comments, subcomments, user profiles, and user posts via Streamable HTTP. **Zero XHS account, zero cookies, zero local Playwright/browser automation required.**
 
@@ -67,20 +67,20 @@ claude mcp add --transport http xiaohongshu https://dataflowserver.org/mcp \
 
 ## 支持哪些 MCP 工具？
 
-当前版本（`v0.3.0`）提供 8 个只读工具，全部路由至 DataFlow XHS V2 数据接口：
+当前版本（`v0.3.1`）提供 8 个只读工具（保持 `xhs_v2_*` 工具名向后兼容；笔记搜索/详情/用户资料/用户作品默认路由至 XHS V3 接口，一级/二级评论仍路由至 XHS V2 接口）：
 
 | MCP 工具 | 能力说明 | 单次价格 |
 |---|---|---:|
-| `xhs_v2_search_notes` | 搜索笔记，支持排序（综合/最新/最多点赞/评论/收藏/英文优先）、类型和时间筛选 | 60 Token |
-| `xhs_v2_get_note` | 获取适配后的笔记详情 | 45 Token |
-| `xhs_v2_get_full_note` | 获取完整笔记详情 | 60 Token |
+| `xhs_v2_search_notes` | 搜索笔记，支持排序（综合/最新/最多点赞/评论/收藏/英文优先）、类型和时间筛选 | 45 Token |
+| `xhs_v2_get_note` | 获取笔记详情 | 45 Token |
+| `xhs_v2_get_full_note` | 获取完整笔记详情 | 45 Token |
 | `xhs_v2_get_comments` | 获取一级评论，支持按最新或最热排序及分页 | 45 Token |
 | `xhs_v2_get_subcomments` | 获取某条一级评论的二级回复及分页 | 45 Token |
-| `xhs_v2_get_user` | 获取适配后的用户资料 | 45 Token |
-| `xhs_v2_get_full_user` | 获取完整用户资料 | 60 Token |
-| `xhs_v2_list_user_notes` | 获取用户发布的笔记列表，支持 `cursor` 翻页 | 60 Token |
+| `xhs_v2_get_user` | 获取用户资料 | 45 Token |
+| `xhs_v2_get_full_user` | 获取完整用户资料 | 45 Token |
+| `xhs_v2_list_user_notes` | 获取用户发布的笔记列表，支持 `cursor` 翻页 | 45 Token |
 
-> 充值比例 1 元 = 1,000 DataFlow Token（45 Token ≈ ¥0.045/次，60 Token ≈ ¥0.06/次，支持支付宝直充）。DataFlow Token 是站内接口计费单位，不是大语言模型上下文 Token。最新参数、错误码和退费规则以 [DataFlow Apifox 文档](https://dataflow.apifox.cn/) 为准。
+> 充值比例 1 元 = 1,000 DataFlow Token（45 Token ≈ ¥0.045/次，支持支付宝直充）。DataFlow Token 是站内接口计费单位，不是大语言模型上下文 Token。最新参数、错误码和退费规则以 [DataFlow Apifox 文档](https://dataflow.apifox.cn/) 为准。
 
 ---
 

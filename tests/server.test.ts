@@ -4,9 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { extractClientToken } from "../src/client.js";
 import { createApp } from "../src/server.js";
 
-async function startTestServer(fetchImpl?: typeof fetch) {
+async function startTestServer(
+  fetchImpl?: typeof fetch,
+  upstreamVersion?: "v2" | "v3",
+) {
   const app = createApp({
     apiServerBaseUrl: "https://api.example.com",
+    ...(upstreamVersion ? { upstreamVersion } : {}),
     publicMcpUrl: "https://dataflowserver.org/mcp",
     host: "0.0.0.0",
     requestTimeoutMs: 5_000,
@@ -187,5 +191,148 @@ describe("hosted remote MCP HTTP server", () => {
     const cardJson = await cardResp.json();
     expect(cardJson.transport.endpoint).toBe("https://dataflowserver.org/mcp");
     expect(cardJson.tools).toHaveLength(8);
+    expect(cardJson.tools.every((tool: { costTokens: number }) => tool.costTokens === 45)).toBe(true);
+  });
+
+  it("routes non-comment tools to V3 and keeps comment/subcomment tools on V2 by default", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ code: 0, data: JSON.stringify({ ok: true }) }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const { server, baseUrl } = await startTestServer(fetchMock as typeof fetch);
+    servers.push(server);
+
+    const calls: Array<{
+      name: string;
+      args: Record<string, unknown>;
+      expectedPath: string;
+      expectedQuery: Record<string, string>;
+    }> = [
+      {
+        name: "xhs_v2_search_notes",
+        args: { keyword: "露营", page: 2, sort: "最新", noteType: "视频笔记", noteTime: "一周内" },
+        expectedPath: "/api/xhs/v3/appsearch",
+        expectedQuery: {
+          keyword: "露营",
+          page: "2",
+          sort_type: "最新",
+          note_type: "视频笔记",
+          note_time: "一周内",
+        },
+      },
+      {
+        name: "xhs_v2_get_note",
+        args: { noteId: "n1" },
+        expectedPath: "/api/xhs/v3/notedetailv2",
+        expectedQuery: { noteId: "n1" },
+      },
+      {
+        name: "xhs_v2_get_full_note",
+        args: { noteId: "n2" },
+        expectedPath: "/api/xhs/v3/notedetailv2",
+        expectedQuery: { noteId: "n2" },
+      },
+      {
+        name: "xhs_v2_get_comments",
+        args: { noteId: "n3", start: "c0", sort: "最新" },
+        expectedPath: "/api/xhs/v2/getcomment",
+        expectedQuery: { noteId: "n3", start: "c0", sort: "最新" },
+      },
+      {
+        name: "xhs_v2_get_subcomments",
+        args: { noteId: "n3", commentId: "c1", start: "s0" },
+        expectedPath: "/api/xhs/v2/getsubcomments",
+        expectedQuery: { noteId: "n3", commentId: "c1", start: "s0" },
+      },
+      {
+        name: "xhs_v2_get_user",
+        args: { userId: "u1" },
+        expectedPath: "/api/xhs/v3/appuserinfo",
+        expectedQuery: { userId: "u1" },
+      },
+      {
+        name: "xhs_v2_get_full_user",
+        args: { userId: "u2" },
+        expectedPath: "/api/xhs/v3/appuserinfo",
+        expectedQuery: { userId: "u2" },
+      },
+      {
+        name: "xhs_v2_list_user_notes",
+        args: { userId: "u3", cursor: "cur1" },
+        expectedPath: "/api/xhs/v3/appuserposted",
+        expectedQuery: { userId: "u3", cursor: "cur1" },
+      },
+    ];
+
+    for (const [index, item] of calls.entries()) {
+      const resp = await fetch(`${baseUrl}/mcp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          Authorization: "Bearer test-token",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 100 + index,
+          method: "tools/call",
+          params: {
+            name: item.name,
+            arguments: item.args,
+          },
+        }),
+      });
+      expect(resp.status).toBe(200);
+      const rpcJson = await parseMcpResponse(resp);
+      expect(rpcJson.result.isError).toBeUndefined();
+
+      const calledUrl = new URL(String(fetchMock.mock.calls[index]![0]));
+      expect(calledUrl.pathname).toBe(item.expectedPath);
+      expect(Object.fromEntries(calledUrl.searchParams.entries())).toEqual(item.expectedQuery);
+    }
+  });
+
+  it("supports rolling back all tools to V2 when upstreamVersion is v2", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ code: 0, data: JSON.stringify({ ok: true }) }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const { server, baseUrl } = await startTestServer(fetchMock as typeof fetch, "v2");
+    servers.push(server);
+
+    const resp = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: "Bearer test-token",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 200,
+        method: "tools/call",
+        params: {
+          name: "xhs_v2_search_notes",
+          arguments: { keyword: "露营" },
+        },
+      }),
+    });
+    expect(resp.status).toBe(200);
+    const calledUrl = new URL(String(fetchMock.mock.calls[0]![0]));
+    expect(calledUrl.pathname).toBe("/api/xhs/v2/appsearch");
+    expect(calledUrl.searchParams.get("sort")).toBe("综合");
+
+    const cardResp = await fetch(`${baseUrl}/.well-known/mcp/server-card.json`);
+    const cardJson = await cardResp.json();
+    const searchTool = cardJson.tools.find(
+      (tool: { name: string }) => tool.name === "xhs_v2_search_notes",
+    );
+    expect(searchTool.costTokens).toBe(60);
   });
 });

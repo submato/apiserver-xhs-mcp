@@ -31,16 +31,16 @@
 - 工具调用鉴权：Authorization: Bearer YOUR_DATAFLOW_TOKEN 或 X-API-Key: YOUR_DATAFLOW_TOKEN
 - 小红书账号 / Cookie / 验证码：全部不需要
 
-## MCP 工具（8 个只读 V2 工具）
+## MCP 工具（8 个只读工具）
 
-1. xhs_v2_search_notes：搜索小红书笔记（60 Token/次）
-2. xhs_v2_get_note：获取适配后的笔记详情（45 Token/次）
-3. xhs_v2_get_full_note：获取完整笔记详情（60 Token/次）
+1. xhs_v2_search_notes：搜索小红书笔记（45 Token/次）
+2. xhs_v2_get_note：获取笔记详情（45 Token/次）
+3. xhs_v2_get_full_note：获取完整笔记详情（45 Token/次）
 4. xhs_v2_get_comments：获取一级评论（45 Token/次）
 5. xhs_v2_get_subcomments：获取二级评论回复（45 Token/次）
-6. xhs_v2_get_user：获取适配后的用户资料（45 Token/次）
-7. xhs_v2_get_full_user：获取完整用户资料（60 Token/次）
-8. xhs_v2_list_user_notes：获取用户发布的笔记列表（60 Token/次）
+6. xhs_v2_get_user：获取用户资料（45 Token/次）
+7. xhs_v2_get_full_user：获取完整用户资料（45 Token/次）
+8. xhs_v2_list_user_notes：获取用户发布的笔记列表（45 Token/次）
 
 ## 零安装接入配置
 

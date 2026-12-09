@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod/v4";
 
 import { ApiServerError, createApiClient } from "./client.js";
+import type { XhsUpstreamVersion } from "./config.js";
 
 type ApiClient = ReturnType<typeof createApiClient>;
 
@@ -12,7 +13,7 @@ const readOnlyAnnotations = {
   openWorldHint: true,
 } as const;
 
-function normalizeV2Response(data: unknown): unknown {
+function normalizeResponse(data: unknown): unknown {
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     return data;
   }
@@ -30,7 +31,7 @@ function normalizeV2Response(data: unknown): unknown {
 }
 
 function result(data: unknown) {
-  const normalized = normalizeV2Response(data);
+  const normalized = normalizeResponse(data);
   const isBusinessError =
     typeof normalized === "object" &&
     normalized !== null &&
@@ -63,13 +64,19 @@ async function call(operation: () => Promise<unknown>) {
   }
 }
 
-export function registerXhsTools(server: McpServer, api: ApiClient): void {
+export function registerXhsTools(
+  server: McpServer,
+  api: ApiClient,
+  upstreamVersion: XhsUpstreamVersion = "v3",
+): void {
+  const useV3 = upstreamVersion === "v3";
+  const v3OrV2Cost = useV3 ? 45 : 60;
+
   server.registerTool(
     "xhs_v2_search_notes",
     {
-      title: "Search Xiaohongshu notes (V2)",
-      description:
-        "Search Xiaohongshu (RedNote) notes through API Server V2. Costs 60 API Server tokens per call.",
+      title: "Search Xiaohongshu notes",
+      description: `Search Xiaohongshu (RedNote) notes. Costs ${v3OrV2Cost} API Server tokens per call.`,
       inputSchema: {
         keyword: z.string().min(1).max(100).describe("Search keyword"),
         page: z.number().int().min(1).default(1).describe("Page number starting at 1"),
@@ -92,42 +99,60 @@ export function registerXhsTools(server: McpServer, api: ApiClient): void {
     },
     async (input) =>
       call(() =>
-        api.get("/api/xhs/v2/appsearch", {
-          keyword: input.keyword,
-          page: input.page,
-          sort: input.sort,
-          note_type: input.noteType,
-          note_time: input.noteTime,
-        }),
+        useV3
+          ? api.get("/api/xhs/v3/appsearch", {
+              keyword: input.keyword,
+              page: input.page,
+              sort_type: input.sort,
+              note_type: input.noteType,
+              note_time: input.noteTime,
+            })
+          : api.get("/api/xhs/v2/appsearch", {
+              keyword: input.keyword,
+              page: input.page,
+              sort: input.sort,
+              note_type: input.noteType,
+              note_time: input.noteTime,
+            }),
       ),
   );
 
   server.registerTool(
     "xhs_v2_get_note",
     {
-      title: "Get Xiaohongshu note (V2)",
+      title: "Get Xiaohongshu note",
       description:
-        "Get an adapted Xiaohongshu note detail response through API Server V2. Costs 45 API Server tokens.",
+        "Get a Xiaohongshu note detail response. Costs 45 API Server tokens.",
       inputSchema: {
         noteId: z.string().min(1).describe("Xiaohongshu note ID"),
       },
       annotations: readOnlyAnnotations,
     },
-    async ({ noteId }) => call(() => api.get("/api/xhs/v2/notedetail", { noteId })),
+    async ({ noteId }) =>
+      call(() =>
+        api.get(useV3 ? "/api/xhs/v3/notedetailv2" : "/api/xhs/v2/notedetail", {
+          noteId,
+        }),
+      ),
   );
 
   server.registerTool(
     "xhs_v2_get_full_note",
     {
-      title: "Get full Xiaohongshu note (V2)",
-      description:
-        "Get the complete Xiaohongshu note detail response through API Server V2. Costs 60 API Server tokens.",
+      title: "Get full Xiaohongshu note",
+      description: `Get the complete Xiaohongshu note detail response. Costs ${v3OrV2Cost} API Server tokens.`,
       inputSchema: {
         noteId: z.string().min(1).describe("Xiaohongshu note ID"),
       },
       annotations: readOnlyAnnotations,
     },
-    async ({ noteId }) => call(() => api.get("/api/xhs/v2/fullnotedetail", { noteId })),
+    async ({ noteId }) =>
+      call(() =>
+        api.get(
+          useV3 ? "/api/xhs/v3/notedetailv2" : "/api/xhs/v2/fullnotedetail",
+          { noteId },
+        ),
+      ),
   );
 
   server.registerTool(
@@ -169,38 +194,45 @@ export function registerXhsTools(server: McpServer, api: ApiClient): void {
   server.registerTool(
     "xhs_v2_get_user",
     {
-      title: "Get Xiaohongshu user (V2)",
+      title: "Get Xiaohongshu user",
       description:
-        "Get an adapted Xiaohongshu user profile through API Server V2. Costs 45 API Server tokens.",
-      inputSchema: {
-        userId: z.string().min(1).describe("Xiaohongshu user ID"),
-      },
-      annotations: readOnlyAnnotations,
-    },
-    async ({ userId }) => call(() => api.get("/api/xhs/v2/appuserinfo", { userId })),
-  );
-
-  server.registerTool(
-    "xhs_v2_get_full_user",
-    {
-      title: "Get full Xiaohongshu user (V2)",
-      description:
-        "Get a complete Xiaohongshu user profile through API Server V2. Costs 60 API Server tokens.",
+        "Get a Xiaohongshu user profile. Costs 45 API Server tokens.",
       inputSchema: {
         userId: z.string().min(1).describe("Xiaohongshu user ID"),
       },
       annotations: readOnlyAnnotations,
     },
     async ({ userId }) =>
-      call(() => api.get("/api/xhs/v2/fulluserinfo", { userId })),
+      call(() =>
+        api.get(useV3 ? "/api/xhs/v3/appuserinfo" : "/api/xhs/v2/appuserinfo", {
+          userId,
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "xhs_v2_get_full_user",
+    {
+      title: "Get full Xiaohongshu user",
+      description: `Get a complete Xiaohongshu user profile. Costs ${v3OrV2Cost} API Server tokens.`,
+      inputSchema: {
+        userId: z.string().min(1).describe("Xiaohongshu user ID"),
+      },
+      annotations: readOnlyAnnotations,
+    },
+    async ({ userId }) =>
+      call(() =>
+        api.get(useV3 ? "/api/xhs/v3/appuserinfo" : "/api/xhs/v2/fulluserinfo", {
+          userId,
+        }),
+      ),
   );
 
   server.registerTool(
     "xhs_v2_list_user_notes",
     {
-      title: "List Xiaohongshu user notes (V2)",
-      description:
-        "List notes published by a Xiaohongshu user through API Server V2. Continue pagination with cursor. Costs 60 tokens.",
+      title: "List Xiaohongshu user notes",
+      description: `List notes published by a Xiaohongshu user. Continue pagination with cursor. Costs ${v3OrV2Cost} tokens.`,
       inputSchema: {
         userId: z.string().min(1).describe("Xiaohongshu user ID"),
         cursor: z.string().optional().describe("Cursor returned by the previous page"),
@@ -208,6 +240,11 @@ export function registerXhsTools(server: McpServer, api: ApiClient): void {
       annotations: readOnlyAnnotations,
     },
     async ({ userId, cursor }) =>
-      call(() => api.get("/api/xhs/v2/appuserposted", { userId, cursor })),
+      call(() =>
+        api.get(
+          useV3 ? "/api/xhs/v3/appuserposted" : "/api/xhs/v2/appuserposted",
+          { userId, cursor },
+        ),
+      ),
   );
 }

@@ -7,11 +7,12 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { Express, NextFunction, Request, Response } from "express";
 
 import { createApiClient, extractClientToken } from "./client.js";
-import { config, SERVER_VERSION } from "./config.js";
+import { config, SERVER_VERSION, type XhsUpstreamVersion } from "./config.js";
 import { registerXhsTools } from "./tools.js";
 
 export interface AppOptions {
   apiServerBaseUrl?: string;
+  upstreamVersion?: XhsUpstreamVersion;
   publicMcpUrl?: string;
   host?: string;
   allowedHosts?: string[] | undefined;
@@ -20,7 +21,11 @@ export interface AppOptions {
   fetchImpl?: typeof fetch;
 }
 
-function buildServerCard(publicMcpUrl: string) {
+function buildServerCard(
+  publicMcpUrl: string,
+  upstreamVersion: XhsUpstreamVersion,
+) {
+  const v3OrV2Cost = upstreamVersion === "v3" ? 45 : 60;
   return {
     serverInfo: {
       name: "apiserver-xhs-mcp",
@@ -54,14 +59,14 @@ function buildServerCard(publicMcpUrl: string) {
     documentationUrl: "https://dataflow.apifox.cn/",
     repositoryUrl: "https://github.com/submato/apiserver-xhs-mcp",
     tools: [
-      { name: "xhs_v2_search_notes", costTokens: 60 },
+      { name: "xhs_v2_search_notes", costTokens: v3OrV2Cost },
       { name: "xhs_v2_get_note", costTokens: 45 },
-      { name: "xhs_v2_get_full_note", costTokens: 60 },
+      { name: "xhs_v2_get_full_note", costTokens: v3OrV2Cost },
       { name: "xhs_v2_get_comments", costTokens: 45 },
       { name: "xhs_v2_get_subcomments", costTokens: 45 },
       { name: "xhs_v2_get_user", costTokens: 45 },
-      { name: "xhs_v2_get_full_user", costTokens: 60 },
-      { name: "xhs_v2_list_user_notes", costTokens: 60 },
+      { name: "xhs_v2_get_full_user", costTokens: v3OrV2Cost },
+      { name: "xhs_v2_list_user_notes", costTokens: v3OrV2Cost },
     ],
   };
 }
@@ -191,6 +196,7 @@ function corsMiddleware(request: Request, response: Response, next: NextFunction
 
 export function createApp(options: AppOptions = {}): Express {
   const apiServerBaseUrl = options.apiServerBaseUrl ?? config.apiServerBaseUrl;
+  const upstreamVersion = options.upstreamVersion ?? config.upstreamVersion;
   const publicMcpUrl = options.publicMcpUrl ?? config.publicMcpUrl;
   const host = options.host ?? config.host;
   const allowedHosts = options.allowedHosts ?? config.allowedHosts;
@@ -205,7 +211,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.set("trust proxy", 1);
   app.use(corsMiddleware);
 
-  const serverCard = buildServerCard(publicMcpUrl);
+  const serverCard = buildServerCard(publicMcpUrl, upstreamVersion);
 
   app.get("/", (_request: Request, response: Response) => {
     response.json({
@@ -275,7 +281,7 @@ export function createApp(options: AppOptions = {}): Express {
       name: "apiserver-xhs-mcp",
       version: SERVER_VERSION,
     });
-    registerXhsTools(server, api);
+    registerXhsTools(server, api, upstreamVersion);
 
     const transport = new StreamableHTTPServerTransport();
 
