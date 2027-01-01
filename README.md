@@ -17,6 +17,8 @@
 
 ---
 
+> DataFlow 其他产品 · [A 股 Level2 历史数据](https://level2.dataflowserver.org/products/level2/api/?utm_source=github&utm_medium=repository&utm_campaign=dataflow_cross_promo&utm_content=xhs_mcp_readme#free-sample)：通过 [Level2 MCP](https://github.com/submato/a-share-level2-mcp) 让 AI 免费试读 100 笔成交样本。
+
 ## 快速开始：云端直连（推荐，30 秒零安装）
 
 无需 `git clone`、无需装 Node.js / Playwright、无需扫码登录小红书账号。只需一个 [DataFlow Token](https://dataflowserver.org/login/)，把下面配置粘贴到你的 AI 客户端即可：
