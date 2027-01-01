@@ -1,5 +1,11 @@
 # 小红书MCP（xiaohongshu-mcp 免登录云端版）| DataFlow XHS MCP
 
+## 感谢以下赞助商
+
+| 赞助商 | 服务 |
+| --- | --- |
+| **[DataFlow A 股 Level2](https://level2.dataflowserver.org/products/level2/api/?utm_source=github&utm_medium=repository&utm_campaign=dataflow_cross_promo&utm_content=xhs_mcp_readme#free-sample)** | 查询逐笔成交、逐笔委托和十档历史行情 · [数据下载](https://github.com/submato/ashare-l2) · [Python SDK](https://github.com/submato/a-share-level2-python) · [MCP](https://github.com/submato/a-share-level2-mcp) |
+
 **`apiserver-xhs-mcp` 是面向 Cursor、Claude Code、Cherry Studio、Trae、Codex 及其他 AI Agent 的小红书MCP（Xiaohongshu / RedNote MCP）云端免登录服务**，同时也开源支持本地自托管。
 
 > **为什么需要它？** 如果你在用本地 `xiaohongshu-mcp` / Playwright 爬虫时经常遇到 **扫码登录失效、Cookie 过期、多端踢下线或账号被风控**，可以直接切换到本云端只读 MCP：**零安装、无需小红书账号、无需 Cookie、不碰你自己的账号**，单次调用 45 Token（约 **¥0.045/次**，支持支付宝直充）。
@@ -16,8 +22,6 @@
 > DataFlow 是独立第三方数据接口服务，与小红书没有隶属、赞助或官方合作关系。本项目仅提供只读数据查询，不用于发布内容、登录账号或绕过平台权限。使用者应遵守适用法律、平台规则和数据保护要求。
 
 ---
-
-> DataFlow 其他产品 · [A 股 Level2 历史数据](https://level2.dataflowserver.org/products/level2/api/?utm_source=github&utm_medium=repository&utm_campaign=dataflow_cross_promo&utm_content=xhs_mcp_readme#free-sample)：通过 [Level2 MCP](https://github.com/submato/a-share-level2-mcp) 让 AI 免费试读 100 笔成交样本。
 
 ## 快速开始：云端直连（推荐，30 秒零安装）
 
